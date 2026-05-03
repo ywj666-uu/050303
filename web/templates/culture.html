@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+
+{% block title %}语言文化 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-translate me-3" style="color: var(--primary-south);"></i>
+            语言文化差异分析
+        </h1>
+        <p class="lead text-muted">
+            从方言差异到节日习俗，深入解析南北方语言文化的独特魅力
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="cultureTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="dialect-tab" data-bs-toggle="tab" data-bs-target="#dialect" type="button">
+                    方言差异
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="festival-tab" data-bs-toggle="tab" data-bs-target="#festival" type="button">
+                    节日习俗
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lifestyle-tab" data-bs-toggle="tab" data-bs-target="#lifestyle" type="button">
+                    生活方式
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="social-tab" data-bs-toggle="tab" data-bs-target="#social" type="button">
+                    社交习惯
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="cultureTabsContent">
+            <div class="tab-pane fade show active" id="dialect" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">南北方言多样性对比</h3>
+                    
+                    {% if viz_paths.dialect_chart %}
+                        <div class="visualization-container text-center">
+                            <img src="{{ viz_paths.dialect_chart }}" class="chart-img" alt="方言多样性对比">
+                        </div>
+                    {% endif %}
+                    
+                    {% if culture_data.dialect_usage %}
+                        {% set dialect = culture_data.dialect_usage %}
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(78, 121, 167, 0.1); border-color: var(--primary-north);">
+                                    <h5 class="highlight-north mb-3">北方方言特征</h5>
+                                    <div class="mb-3">
+                                        <strong>主要方言：</strong>
+                                        <div class="mt-2">
+                                            {% for d in dialect.regional_dialect_types.north.major_dialects %}
+                                                <span class="badge me-1 mb-1" style="background: var(--primary-north);">{{ d }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>互通性：</strong>
+                                        <span class="highlight-north">{{ dialect.regional_dialect_types.north.mutual_intelligibility }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>多样性指数：</strong>
+                                        <span class="highlight-north fw-bold">{{ dialect.dialect_diversity_index.north }}</span>
+                                    </div>
+                                    <div>
+                                        <strong>语言特点：</strong>
+                                        <ul class="mt-2 text-muted">
+                                            <li>声调较少，平翘舌分明</li>
+                                            <li>儿化音普遍</li>
+                                            <li>词汇与普通话高度一致</li>
+                                            <li>语法基本与普通话一致</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(242, 142, 44, 0.1); border-color: var(--primary-south);">
+                                    <h5 class="highlight-south mb-3">南方方言特征</h5>
+                                    <div class="mb-3">
+                                        <strong>主要方言：</strong>
+                                        <div class="mt-2">
+                                            {% for d in dialect.regional_dialect_types.south.major_dialects %}
+                                                <span class="badge me-1 mb-1" style="background: var(--primary-south);">{{ d }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>互通性：</strong>
+                                        <span class="highlight-south">{{ dialect.regional_dialect_types.south.mutual_intelligibility }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>多样性指数：</strong>
+                                        <span class="highlight-south fw-bold">{{ dialect.dialect_diversity_index.south }}</span>
+                                    </div>
+                                    <div>
+                                        <strong>语言特点：</strong>
+                                        <ul class="mt-2 text-muted">
+                                            <li>声调较多（粤语9个，闽南语8个）</li>
+                                            <li>保留古音</li>
+                                            <li>大量特有词汇</li>
+                                            <li>语序、助词等与普通话有显著差异</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if dialect.social_media_usage %}
+                            <div class="insight-box mt-4">
+                                <h5>社交媒体方言讨论度</h5>
+                                <ul class="mb-0 mt-2">
+                                    <li>南北方言提及比例：<span class="highlight-south">{{ (dialect.social_media_usage.south_north_dialect_mention_ratio)|round(1) }}:1</span></li>
+                                    {% for finding in dialect.social_media_usage.key_findings %}
+                                        <li>{{ finding }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="festival" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">南北方节日习俗对比</h3>
+                    
+                    {% if viz_paths.festival_chart %}
+                        <div class="visualization-container text-center">
+                            <img src="{{ viz_paths.festival_chart }}" class="chart-img" alt="节日习俗对比">
+                        </div>
+                    {% endif %}
+                    
+                    {% if culture_data.festival_traditions %}
+                        {% set festival = culture_data.festival_traditions %}
+                        
+                        <div class="mb-5">
+                            <h5 class="mb-3"><i class="bi bi-star me-2" style="color: #ff6b6b;"></i>春节习俗对比</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card p-3" style="background: rgba(78, 121, 167, 0.1);">
+                                        <h6 class="highlight-north mb-2">北方春节习俗</h6>
+                                        <div class="mb-2">
+                                            <strong>小年日期：</strong>
+                                            <span class="north-badge">{{ festival.spring_festival.north.xiaonian_date }}</span>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>核心习俗：</strong>
+                                            <ul class="mt-2 mb-0">
+                                                {% for custom in festival.spring_festival.north.key_traditions %}
+                                                    <li>{{ custom }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>主食重要性：</strong>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-north" style="width: {{ (festival.spring_festival.north.dumpling_importance * 100)|round(1) }}%">
+                                                    饺子 {{ (festival.spring_festival.north.dumpling_importance * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card p-3" style="background: rgba(242, 142, 44, 0.1);">
+                                        <h6 class="highlight-south mb-2">南方春节习俗</h6>
+                                        <div class="mb-2">
+                                            <strong>小年日期：</strong>
+                                            <span class="south-badge">{{ festival.spring_festival.south.xiaonian_date }}</span>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>核心习俗：</strong>
+                                            <ul class="mt-2 mb-0">
+                                                {% for custom in festival.spring_festival.south.key_traditions %}
+                                                    <li>{{ custom }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>主食重要性：</strong>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-south" style="width: {{ (festival.spring_festival.south.dumpling_importance * 100)|round(1) }}%">
+                                                    汤圆/年糕 {{ (festival.spring_festival.south.dumpling_importance * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="mb-3"><i class="bi bi-moon me-2" style="color: #feca57;"></i>中秋节习俗</h6>
+                                    <div class="mb-2">
+                                        <strong class="highlight-north">北方：</strong>
+                                        {% for custom in festival.mid_autumn_festival.north.key_traditions %}
+                                            <span class="badge bg-secondary me-1">{{ custom }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong class="highlight-south">南方：</strong>
+                                        {% for custom in festival.mid_autumn_festival.south.key_traditions %}
+                                            <span class="badge bg-secondary me-1">{{ custom }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">
+                                            月饼偏好：北方偏好传统口味（五仁、枣泥），南方偏好创新口味（流心奶黄、冰皮）
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="mb-3"><i class="bi bi-water me-2" style="color: #54a0ff;"></i>端午节习俗</h6>
+                                    <div class="mb-2">
+                                        <strong class="highlight-north">北方：</strong>
+                                        {% for custom in festival.dragon_boat_festival.north.key_traditions %}
+                                            <span class="badge bg-secondary me-1">{{ custom }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong class="highlight-south">南方：</strong>
+                                        {% for custom in festival.dragon_boat_festival.south.key_traditions %}
+                                            <span class="badge bg-secondary me-1">{{ custom }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">
+                                            粽子偏好：甜咸之争的核心战场之一，北方偏甜，南方咸甜兼备
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="insight-box mt-4">
+                            <h5>节日习俗核心差异</h5>
+                            <ul class="mb-0 mt-2">
+                                {% for insight in festival.key_insights %}
+                                    <li>{{ insight }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="lifestyle" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">日常生活方式对比</h3>
+                    
+                    {% if culture_data.daily_lifestyle %}
+                        {% set lifestyle = culture_data.daily_lifestyle %}
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h5 class="mb-3">日常作息时间</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>活动</th>
+                                                <th>北方时间</th>
+                                                <th>南方时间</th>
+                                                <th>差异</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>起床时间</td>
+                                                <td><span class="highlight-north">{{ lifestyle.daily_routine.north.wake_up_time }}</span></td>
+                                                <td><span class="highlight-south">{{ lifestyle.daily_routine.south.wake_up_time }}</span></td>
+                                                <td>南方晚约30分钟</td>
+                                            </tr>
+                                            <tr>
+                                                <td>午餐时间</td>
+                                                <td><span class="highlight-north">{{ lifestyle.daily_routine.north.lunch_time }}</span></td>
+                                                <td><span class="highlight-south">{{ lifestyle.daily_routine.south.lunch_time }}</span></td>
+                                                <td>南方晚约30分钟</td>
+                                            </tr>
+                                            <tr>
+                                                <td>晚餐时间</td>
+                                                <td><span class="highlight-north">{{ lifestyle.daily_routine.north.dinner_time }}</span></td>
+                                                <td><span class="highlight-south">{{ lifestyle.daily_routine.south.dinner_time }}</span></td>
+                                                <td>南方晚约1小时</td>
+                                            </tr>
+                                            <tr>
+                                                <td>睡觉时间</td>
+                                                <td><span class="highlight-north">{{ lifestyle.daily_routine.north.sleep_time }}</span></td>
+                                                <td><span class="highlight-south">{{ lifestyle.daily_routine.south.sleep_time }}</span></td>
+                                                <td>南方晚约1小时</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card p-4">
+                                    <h5 class="highlight-north mb-3">北方周末活动</h5>
+                                    <div class="mb-3">
+                                        <strong>早晨：</strong>
+                                        {% for activity in lifestyle.weekend_activities.north.morning %}
+                                            <span class="badge me-1" style="background: var(--primary-north);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>下午：</strong>
+                                        {% for activity in lifestyle.weekend_activities.north.afternoon %}
+                                            <span class="badge me-1" style="background: var(--primary-north);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div>
+                                        <strong>晚上：</strong>
+                                        {% for activity in lifestyle.weekend_activities.north.evening %}
+                                            <span class="badge me-1" style="background: var(--primary-north);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-4">
+                                    <h5 class="highlight-south mb-3">南方周末活动</h5>
+                                    <div class="mb-3">
+                                        <strong>早晨：</strong>
+                                        {% for activity in lifestyle.weekend_activities.south.morning %}
+                                            <span class="badge me-1" style="background: var(--primary-south);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>下午：</strong>
+                                        {% for activity in lifestyle.weekend_activities.south.afternoon %}
+                                            <span class="badge me-1" style="background: var(--primary-south);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div>
+                                        <strong>晚上：</strong>
+                                        {% for activity in lifestyle.weekend_activities.south.evening %}
+                                            <span class="badge me-1" style="background: var(--primary-south);">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="insight-box mt-4">
+                            <h5>生活方式核心差异</h5>
+                            <ul class="mb-0 mt-2">
+                                <li>南方整体作息比北方晚约30-60分钟</li>
+                                <li>早茶文化是南方周末早晨的特色活动</li>
+                                <li>南方夜市和夜生活更为丰富</li>
+                                <li>南方对中医和养生的重视程度更高</li>
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="social" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">社交习惯对比</h3>
+                    
+                    {% if culture_data.social_interaction %}
+                        {% set social = culture_data.social_interaction %}
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h5 class="mb-3">餐饮文化差异</h5>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card p-3" style="background: rgba(78, 121, 167, 0.1);">
+                                            <h6 class="highlight-north mb-2">北方餐饮文化</h6>
+                                            <ul class="mb-0">
+                                                <li><strong>用餐风格：</strong>{{ social.dining_culture.north.dining_style }}</li>
+                                                <li><strong>酒文化：</strong>{{ social.dining_culture.north.drinking_culture }}</li>
+                                                <li><strong>支付习惯：</strong>{{ social.dining_culture.north.payment_habit }}</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card p-3" style="background: rgba(242, 142, 44, 0.1);">
+                                            <h6 class="highlight-south mb-2">南方餐饮文化</h6>
+                                            <ul class="mb-0">
+                                                <li><strong>用餐风格：</strong>{{ social.dining_culture.south.dining_style }}</li>
+                                                <li><strong>酒文化：</strong>{{ social.dining_culture.south.drinking_culture }}</li>
+                                                <li><strong>支付习惯：</strong>{{ social.dining_culture.south.payment_habit }}</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="mb-3">娱乐偏好对比</h6>
+                                    <div class="mb-2">
+                                        <strong>KTV受欢迎度：</strong>
+                                        <div class="d-flex align-items-center">
+                                            <span class="highlight-north me-2">北方</span>
+                                            <div class="flex-grow-1">
+                                                <div class="progress" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-north" style="width: {{ (social.entertainment_preferences.north.ktv_popularity * 100)|round(1) }}%">
+                                                        {{ (social.entertainment_preferences.north.ktv_popularity * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center mt-2">
+                                            <span class="highlight-south me-2">南方</span>
+                                            <div class="flex-grow-1">
+                                                <div class="progress" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-south" style="width: {{ (social.entertainment_preferences.south.ktv_popularity * 100)|round(1) }}%">
+                                                        {{ (social.entertainment_preferences.south.ktv_popularity * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <strong>茶馆受欢迎度：</strong>
+                                        <div class="d-flex align-items-center">
+                                            <span class="highlight-north me-2">北方</span>
+                                            <div class="flex-grow-1">
+                                                <div class="progress" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-north" style="width: {{ (social.entertainment_preferences.north.tea_house_popularity * 100)|round(1) }}%">
+                                                        {{ (social.entertainment_preferences.north.tea_house_popularity * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center mt-2">
+                                            <span class="highlight-south me-2">南方</span>
+                                            <div class="flex-grow-1">
+                                                <div class="progress" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-south" style="width: {{ (social.entertainment_preferences.south.tea_house_popularity * 100)|round(1) }}%">
+                                                        {{ (social.entertainment_preferences.south.tea_house_popularity * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="mb-3">社交活动对比</h6>
+                                    <div class="mb-2">
+                                        <strong class="highlight-north">北方热门活动：</strong>
+                                        {% for activity in social.entertainment_preferences.north.popular_activities %}
+                                            <span class="badge bg-secondary me-1">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div>
+                                        <strong class="highlight-south">南方热门活动：</strong>
+                                        {% for activity in social.entertainment_preferences.south.popular_activities %}
+                                            <span class="badge bg-secondary me-1">{{ activity }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">
+                                            南方茶馆/茶餐厅是重要社交场所，北方洗浴文化是特色社交场景
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="insight-box mt-4">
+                            <h5>社交习惯核心差异</h5>
+                            <ul class="mb-0 mt-2">
+                                <li>南北方都重视聚餐，但形式不同</li>
+                                <li>南方外出就餐频率高于北方，更注重社交餐饮</li>
+                                <li>南方AA制普遍，北方通常由一人买单</li>
+                                <li>北方酒文化浓厚，劝酒、敬酒仪式感强</li>
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

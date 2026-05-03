@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+
+{% block title %}消费习惯 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-cart4 me-3" style="color: var(--neutral);"></i>
+            消费习惯差异分析
+        </h1>
+        <p class="lead text-muted">
+            从电商数据到服装偏好，深入解析南北方消费行为的差异
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="consumptionTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button">
+                    消费概览
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="food-tab" data-bs-toggle="tab" data-bs-target="#food" type="button">
+                    食品消费
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="clothing-tab" data-bs-toggle="tab" data-bs-target="#clothing" type="button">
+                    服装消费
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="seasonal-tab" data-bs-toggle="tab" data-bs-target="#seasonal" type="button">
+                    季节性趋势
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="consumptionTabsContent">
+            <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">南北方消费习惯概览</h3>
+                    
+                    {% if viz_paths.consumption_chart %}
+                        <div class="visualization-container text-center">
+                            <img src="{{ viz_paths.consumption_chart }}" class="chart-img" alt="消费习惯对比">
+                        </div>
+                    {% endif %}
+                    
+                    {% if ecommerce_data %}
+                        {% for region_data in ecommerce_data %}
+                            {% set is_south = region_data.region == 'south' %}
+                            <div class="row mb-4">
+                                <div class="col-md-12">
+                                    <div class="card p-4" style="background: rgba({{ '242, 142, 44' if is_south else '78, 121, 167' }}, 0.1); border-color: {{ 'var(--primary-south)' if is_south else 'var(--primary-north)' }};">
+                                        <h5 class="{{ 'highlight-south' if is_south else 'highlight-north' }} mb-3">
+                                            {{ '南方' if is_south else '北方' }}消费特征
+                                        </h5>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <strong>网购比例：</strong>
+                                                    <span class="{{ 'highlight-south' if is_south else 'highlight-north' }}">
+                                                        {{ (region_data.consumption_patterns.online_shopping_ratio * 100)|round(1) }}%
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <strong>客单价：</strong>
+                                                    <span class="{{ 'highlight-south' if is_south else 'highlight-north' }}">
+                                                        ¥{{ region_data.consumption_patterns.average_order_value }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <strong>移动端购物比例：</strong>
+                                                    <span class="{{ 'highlight-south' if is_south else 'highlight-north' }}">
+                                                        {{ (region_data.consumption_patterns.mobile_shopping_ratio * 100)|round(1) }}%
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <strong>热门品类：</strong>
+                                            {% for category in region_data.consumption_patterns.favorite_categories %}
+                                                <span class="badge me-1 mb-1" style="background: {{ 'var(--primary-south)' if is_south else 'var(--primary-north)' }};">
+                                                    {{ category }}
+                                                </span>
+                                            {% endfor %}
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <strong>购物高峰时段：</strong>
+                                            {% for hour in region_data.consumption_patterns.peak_shopping_hours %}
+                                                <span class="badge bg-secondary me-1">{{ hour }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="food" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">食品消费偏好对比</h3>
+                    
+                    {% if ecommerce_data %}
+                        {% set south_data = ecommerce_data | selectattr('region', 'equalto', 'south') | list %}
+                        {% set north_data = ecommerce_data | selectattr('region', 'equalto', 'north') | list %}
+                        
+                        {% if south_data and north_data %}
+                            {% set south_food = south_data[0].product_preferences.food %}
+                            {% set north_food = north_data[0].product_preferences.food %}
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5 class="highlight-south mb-3">南方食品偏好</h5>
+                                    <div class="mb-3">
+                                        <span class="text-muted">甜食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (south_food.sweet_ratio * 100)|round(1) }}%">
+                                                {{ (south_food.sweet_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">咸食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (south_food.salty_ratio * 100)|round(1) }}%">
+                                                {{ (south_food.salty_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">辣食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (south_food.spicy_ratio * 100)|round(1) }}%">
+                                                {{ (south_food.spicy_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">清淡比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (south_food.light_ratio * 100)|round(1) }}%">
+                                                {{ (south_food.light_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <strong>热门产品：</strong>
+                                        {% for product in south_food.top_products %}
+                                            <span class="badge me-1 mb-1" style="background: var(--primary-south);">{{ product }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <h5 class="highlight-north mb-3">北方食品偏好</h5>
+                                    <div class="mb-3">
+                                        <span class="text-muted">甜食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (north_food.sweet_ratio * 100)|round(1) }}%">
+                                                {{ (north_food.sweet_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">咸食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (north_food.salty_ratio * 100)|round(1) }}%">
+                                                {{ (north_food.salty_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">辣食比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (north_food.spicy_ratio * 100)|round(1) }}%">
+                                                {{ (north_food.spicy_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="text-muted">清淡比例：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (north_food.light_ratio * 100)|round(1) }}%">
+                                                {{ (north_food.light_ratio * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <strong>热门产品：</strong>
+                                        {% for product in north_food.top_products %}
+                                            <span class="badge me-1 mb-1" style="background: var(--primary-north);">{{ product }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-box mt-4">
+                                <h5>食品消费对比分析</h5>
+                                <ul class="mb-0 mt-2">
+                                    <li>南方甜食消费比例是北方的 <span class="highlight-south">{{ (south_food.sweet_ratio / north_food.sweet_ratio)|round(1) }}倍</span></li>
+                                    <li>北方咸食消费比例是南方的 <span class="highlight-north">{{ (north_food.salty_ratio / south_food.salty_ratio)|round(1) }}倍</span></li>
+                                    <li>南方清淡食品消费比例是北方的 <span class="highlight-south">{{ (south_food.light_ratio / north_food.light_ratio)|round(1) }}倍</span></li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="clothing" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">服装消费偏好对比</h3>
+                    
+                    {% if ecommerce_data %}
+                        {% set south_data = ecommerce_data | selectattr('region', 'equalto', 'south') | list %}
+                        {% set north_data = ecommerce_data | selectattr('region', 'equalto', 'north') | list %}
+                        
+                        {% if south_data and north_data %}
+                            {% set south_clothing = south_data[0].product_preferences.clothing %}
+                            {% set north_clothing = north_data[0].product_preferences.clothing %}
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5 class="highlight-south mb-3">南方服装消费</h5>
+                                    <div class="card p-3 mb-3">
+                                        <div class="mb-2">
+                                            <span class="text-muted">夏装消费比例：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-south" style="width: {{ (south_clothing.summer_clothing_ratio * 100)|round(1) }}%">
+                                                    {{ (south_clothing.summer_clothing_ratio * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <span class="text-muted">冬装消费比例：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-south" style="width: {{ (south_clothing.winter_clothing_ratio * 100)|round(1) }}%">
+                                                    {{ (south_clothing.winter_clothing_ratio * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <span class="text-muted">轻薄外套使用率：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-south" style="width: {{ (south_clothing.light_jacket_usage * 100)|round(1) }}%">
+                                                    {{ (south_clothing.light_jacket_usage * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span class="text-muted">羽绒服使用率：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-south" style="width: {{ (south_clothing.down_jacket_usage * 100)|round(1) }}%">
+                                                    {{ (south_clothing.down_jacket_usage * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <h5 class="highlight-north mb-3">北方服装消费</h5>
+                                    <div class="card p-3 mb-3">
+                                        <div class="mb-2">
+                                            <span class="text-muted">夏装消费比例：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-north" style="width: {{ (north_clothing.summer_clothing_ratio * 100)|round(1) }}%">
+                                                    {{ (north_clothing.summer_clothing_ratio * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <span class="text-muted">冬装消费比例：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-north" style="width: {{ (north_clothing.winter_clothing_ratio * 100)|round(1) }}%">
+                                                    {{ (north_clothing.winter_clothing_ratio * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <span class="text-muted">轻薄外套使用率：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-north" style="width: {{ (north_clothing.light_jacket_usage * 100)|round(1) }}%">
+                                                    {{ (north_clothing.light_jacket_usage * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span class="text-muted">羽绒服使用率：</span>
+                                            <div class="progress mt-1">
+                                                <div class="progress-bar progress-bar-north" style="width: {{ (north_clothing.down_jacket_usage * 100)|round(1) }}%">
+                                                    {{ (north_clothing.down_jacket_usage * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-box mt-4">
+                                <h5>服装消费核心差异</h5>
+                                <ul class="mb-0 mt-2">
+                                    <li>北方冬装消费比例比南方高 <span class="highlight-north">{{ ((north_clothing.winter_clothing_ratio - south_clothing.winter_clothing_ratio) * 100)|round(1) }}%</span></li>
+                                    <li>北方羽绒服使用率是南方的 <span class="highlight-north">{{ (north_clothing.down_jacket_usage / south_clothing.down_jacket_usage)|round(1) }}倍</span></li>
+                                    <li>南方夏装消费比例略高于北方，轻薄外套使用率更高</li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="seasonal" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">季节性消费趋势</h3>
+                    
+                    {% if ecommerce_data %}
+                        {% set south_data = ecommerce_data | selectattr('region', 'equalto', 'south') | list %}
+                        {% set north_data = ecommerce_data | selectattr('region', 'equalto', 'north') | list %}
+                        
+                        {% if south_data and north_data %}
+                            {% set south_seasonal = south_data[0].seasonal_trends %}
+                            {% set north_seasonal = north_data[0].seasonal_trends %}
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5 class="highlight-south mb-3">南方季节性趋势</h5>
+                                    
+                                    <div class="mb-4">
+                                        <h6 class="text-muted">取暖设备销售</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>月份</th>
+                                                        <th>销量</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for month, sales in south_seasonal.heating_sales.items() %}
+                                                        <tr>
+                                                            <td>{{ month }}</td>
+                                                            <td><span class="highlight-south">{{ sales }}</span></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <h6 class="text-muted">制冷设备销售</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>月份</th>
+                                                        <th>销量</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for month, sales in south_seasonal.cooling_sales.items() %}
+                                                        <tr>
+                                                            <td>{{ month }}</td>
+                                                            <td><span class="highlight-south">{{ sales }}</span></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <h5 class="highlight-north mb-3">北方季节性趋势</h5>
+                                    
+                                    <div class="mb-4">
+                                        <h6 class="text-muted">取暖设备销售</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>月份</th>
+                                                        <th>销量</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for month, sales in north_seasonal.heating_sales.items() %}
+                                                        <tr>
+                                                            <td>{{ month }}</td>
+                                                            <td><span class="highlight-north">{{ sales }}</span></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <h6 class="text-muted">制冷设备销售</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>月份</th>
+                                                        <th>销量</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for month, sales in north_seasonal.cooling_sales.items() %}
+                                                        <tr>
+                                                            <td>{{ month }}</td>
+                                                            <td><span class="highlight-north">{{ sales }}</span></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-box mt-4">
+                                <h5>季节性消费洞察</h5>
+                                <ul class="mb-0 mt-2">
+                                    <li>北方取暖设备销售旺季长达6个月（10月-3月），南方仅4个月</li>
+                                    <li>南方制冷设备销售旺季长达5个月（5月-9月），北方仅3个月</li>
+                                    <li>节日性食品（粽子、月饼）在两地都有明显的销售高峰</li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
