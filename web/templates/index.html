@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12 text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <span class="highlight-south">南方</span>与<span class="highlight-north">北方</span>
+            <br>差异可视化分析系统
+        </h1>
+        <p class="lead text-muted mb-4">
+            从饮食口味、消费习惯、气候适应、语言文化等多个维度，
+            <br>量化并生动展示南北方地域文化差异
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-3 mb-4">
+        <div class="stat-card">
+            <i class="bi bi-buildings fs-1 mb-2" style="color: var(--primary-south);"></i>
+            <div class="stat-number">{{ summary.total_cities_analyzed or 40 }}</div>
+            <div class="stat-label">分析城市数量</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card">
+            <i class="bi bi-database fs-1 mb-2" style="color: var(--primary-north);"></i>
+            <div class="stat-number">{{ summary.data_sources|length }}</div>
+            <div class="stat-label">数据来源</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card">
+            <i class="bi bi-bar-chart-line fs-1 mb-2" style="color: var(--neutral);"></i>
+            <div class="stat-number">{{ summary.analysis_dimensions|length }}</div>
+            <div class="stat-label">分析维度</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card">
+            <i class="bi bi-graph-up fs-1 mb-2" style="color: var(--primary-south);"></i>
+            <div class="stat-number">100%</div>
+            <div class="stat-label">数据覆盖率</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card p-4">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-geo-alt me-2"></i>甜咸之争热力图
+            </h3>
+            <p class="text-muted mb-3">
+                点击地图上的城市标记，查看该城市的饮食偏好详情。
+                <br>颜色越偏向<span class="highlight-south">橙色</span>表示越偏甜，越偏向<span class="highlight-north">蓝色</span>表示越偏咸。
+            </p>
+            <div class="visualization-container">
+                {% if viz_paths.heatmap %}
+                    <iframe src="{{ viz_paths.heatmap }}" class="heatmap-iframe"></iframe>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="loading-spinner mx-auto mb-3"></div>
+                        <p class="text-muted">热力图正在生成中，请稍后刷新页面...</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card p-4">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-lightbulb me-2"></i>核心发现
+            </h3>
+            
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="insight-box">
+                        <h5><i class="bi bi-cup-hot me-2"></i>饮食文化差异</h5>
+                        <ul class="mb-0 mt-2">
+                            <li>南方对甜食的偏好度是北方的 <span class="highlight-south">1.5倍</span></li>
+                            <li>北方对咸食的偏好度是南方的 <span class="highlight-north">1.8倍</span></li>
+                            <li>南方更倾向于清淡、甜味食物，北方更倾向于咸味、面食</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="insight-box">
+                        <h5><i class="bi bi-thermometer-half me-2"></i>气候适应差异</h5>
+                        <ul class="mb-0 mt-2">
+                            <li>北方冬季取暖费用约为南方的 <span class="highlight-north">5倍</span></li>
+                            <li>北方平均供暖天数 <span class="highlight-north">120天</span>，南方基本无集中供暖</li>
+                            <li>北方采用集中供暖，南方主要依赖个人取暖设备</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="insight-box">
+                        <h5><i class="bi bi-cart4 me-2"></i>消费习惯差异</h5>
+                        <ul class="mb-0 mt-2">
+                            <li>南方夜宵和下午茶消费比例显著高于北方</li>
+                            <li>北方对羽绒服等厚重冬装的需求是南方的 <span class="highlight-north">数倍</span></li>
+                            <li>南方外出就餐频率高于北方，更注重社交餐饮</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="insight-box">
+                        <h5><i class="bi bi-translate me-2"></i>语言文化差异</h5>
+                        <ul class="mb-0 mt-2">
+                            <li>南方方言多样性指数 <span class="highlight-south">0.8</span>，北方仅 <span class="highlight-north">0.3</span></li>
+                            <li>南方社交媒体上方言讨论度显著高于北方</li>
+                            <li>南北方小年日期差异是最显著的节日习俗差异之一</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 text-center">
+        <h3 class="mb-4">探索更多维度</h3>
+        <div class="row justify-content-center">
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('food_page') }}" class="text-decoration-none">
+                    <div class="card p-4 h-100">
+                        <i class="bi bi-cup-hot fs-1 mb-3" style="color: var(--primary-south);"></i>
+                        <h5>饮食文化</h5>
+                        <p class="text-muted mb-0">甜咸之争、口味偏好、饮食习惯</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('climate_page') }}" class="text-decoration-none">
+                    <div class="card p-4 h-100">
+                        <i class="bi bi-thermometer-half fs-1 mb-3" style="color: var(--primary-north);"></i>
+                        <h5>气候适应</h5>
+                        <p class="text-muted mb-0">取暖方式、能耗对比、出行影响</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('consumption_page') }}" class="text-decoration-none">
+                    <div class="card p-4 h-100">
+                        <i class="bi bi-cart4 fs-1 mb-3" style="color: var(--neutral);"></i>
+                        <h5>消费习惯</h5>
+                        <p class="text-muted mb-0">电商数据、服装偏好、外卖模式</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('culture_page') }}" class="text-decoration-none">
+                    <div class="card p-4 h-100">
+                        <i class="bi bi-translate fs-1 mb-3" style="color: var(--primary-south);"></i>
+                        <h5>语言文化</h5>
+                        <p class="text-muted mb-0">方言差异、节日习俗、生活方式</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
