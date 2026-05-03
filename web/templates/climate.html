@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}气候适应 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-thermometer-half me-3" style="color: var(--primary-north);"></i>
+            气候适应差异分析
+        </h1>
+        <p class="lead text-muted">
+            从取暖方式到能耗对比，深入解析南北方气候适应策略的差异
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="climateTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="heating-tab" data-bs-toggle="tab" data-bs-target="#heating" type="button">
+                    取暖方式
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="cooling-tab" data-bs-toggle="tab" data-bs-target="#cooling" type="button">
+                    制冷模式
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="energy-tab" data-bs-toggle="tab" data-bs-target="#energy" type="button">
+                    能耗对比
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="transport-tab" data-bs-toggle="tab" data-bs-target="#transport" type="button">
+                    出行影响
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="climateTabsContent">
+            <div class="tab-pane fade show active" id="heating" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">冬季取暖方式对比</h3>
+                    
+                    {% if viz_paths.heating_chart %}
+                        <div class="visualization-container text-center">
+                            <img src="{{ viz_paths.heating_chart }}" class="chart-img" alt="取暖方式对比">
+                        </div>
+                    {% endif %}
+                    
+                    {% if climate_data.heating_methods %}
+                        {% set heating = climate_data.heating_methods.regional_comparison %}
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(78, 121, 167, 0.1); border-color: var(--primary-north);">
+                                    <h5 class="highlight-north mb-3">
+                                        <i class="bi bi-snow me-2"></i>北方取暖特点
+                                    </h5>
+                                    <div class="mb-3">
+                                        <strong>主要方式：</strong>
+                                        <span class="north-badge">{{ heating.north.primary_method }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>供暖天数：</strong>
+                                        <span class="highlight-north">{{ heating.north.heating_days }}天</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>冬季平均气温：</strong>
+                                        <span class="highlight-north">{{ heating.north.avg_winter_temp }}°C</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>取暖费用（季）：</strong>
+                                        <span class="highlight-north">¥{{ heating.north.avg_heating_cost_per_season }}</span>
+                                    </div>
+                                    <div>
+                                        <strong>取暖方式分布：</strong>
+                                        {% for method, ratio in heating.north.heating_methods_distribution.items() %}
+                                            <div class="mt-2">
+                                                <span class="text-muted">{{ method }}：</span>
+                                                <div class="progress mt-1" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-north" style="width: {{ (ratio * 100)|round(1) }}%">
+                                                        {{ (ratio * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(242, 142, 44, 0.1); border-color: var(--primary-south);">
+                                    <h5 class="highlight-south mb-3">
+                                        <i class="bi bi-sun me-2"></i>南方取暖特点
+                                    </h5>
+                                    <div class="mb-3">
+                                        <strong>主要方式：</strong>
+                                        <span class="south-badge">{{ heating.south.primary_method }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>供暖天数：</strong>
+                                        <span class="highlight-south">{{ heating.south.heating_days }}天</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>冬季平均气温：</strong>
+                                        <span class="highlight-south">{{ heating.south.avg_winter_temp }}°C</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>取暖费用（季）：</strong>
+                                        <span class="highlight-south">¥{{ heating.south.avg_heating_cost_per_season }}</span>
+                                    </div>
+                                    <div>
+                                        <strong>取暖方式分布：</strong>
+                                        {% for method, ratio in heating.south.heating_methods_distribution.items() %}
+                                            <div class="mt-2">
+                                                <span class="text-muted">{{ method }}：</span>
+                                                <div class="progress mt-1" style="height: 15px;">
+                                                    <div class="progress-bar progress-bar-south" style="width: {{ (ratio * 100)|round(1) }}%">
+                                                        {{ (ratio * 100)|round(1) }}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if climate_data.heating_methods.cost_comparison %}
+                            <div class="insight-box mt-4">
+                                <h5>核心发现</h5>
+                                <ul class="mb-0 mt-2">
+                                    {% for finding in climate_data.heating_methods.cost_comparison.key_findings %}
+                                        <li>{{ finding }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="cooling" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">夏季制冷模式对比</h3>
+                    
+                    {% if climate_data.cooling_patterns %}
+                        {% set cooling = climate_data.cooling_patterns.regional_comparison %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(78, 121, 167, 0.1); border-color: var(--primary-north);">
+                                    <h5 class="highlight-north mb-3">北方制冷特点</h5>
+                                    <div class="mb-3">
+                                        <strong>夏季平均气温：</strong>
+                                        <span class="highlight-north">{{ cooling.north.avg_summer_temp }}°C</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>制冷优先级：</strong>
+                                        <span class="highlight-north">{{ (cooling.north.cooling_priority * 100)|round(1) }}%</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>制冷季节：</strong>
+                                        {% for month in cooling.north.cooling_season_months %}
+                                            <span class="badge me-1" style="background: var(--primary-north);">{{ month }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div>
+                                        <strong>主流制冷方式：</strong>
+                                        {% for method in cooling.north.popular_cooling_methods %}
+                                            <span class="badge me-1 mb-1" style="background: var(--primary-north);">{{ method }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card p-4" style="background: rgba(242, 142, 44, 0.1); border-color: var(--primary-south);">
+                                    <h5 class="highlight-south mb-3">南方制冷特点</h5>
+                                    <div class="mb-3">
+                                        <strong>夏季平均气温：</strong>
+                                        <span class="highlight-south">{{ cooling.south.avg_summer_temp }}°C</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>制冷优先级：</strong>
+                                        <span class="highlight-south">{{ (cooling.south.cooling_priority * 100)|round(1) }}%</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>制冷季节：</strong>
+                                        {% for month in cooling.south.cooling_season_months %}
+                                            <span class="badge me-1" style="background: var(--primary-south);">{{ month }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div>
+                                        <strong>主流制冷方式：</strong>
+                                        {% for method in cooling.south.popular_cooling_methods %}
+                                            <span class="badge me-1 mb-1" style="background: var(--primary-south);">{{ method }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if climate_data.cooling_patterns.comparison_metrics %}
+                            <div class="insight-box mt-4">
+                                <h5>制冷模式差异分析</h5>
+                                <ul class="mb-0 mt-2">
+                                    {% for finding in climate_data.cooling_patterns.comparison_metrics.key_findings %}
+                                        <li>{{ finding }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="energy" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">年能耗对比分析</h3>
+                    
+                    {% if viz_paths.energy_chart %}
+                        <div class="visualization-container text-center">
+                            <iframe src="{{ viz_paths.energy_chart }}" style="width: 100%; height: 600px; border: none;"></iframe>
+                        </div>
+                    {% endif %}
+                    
+                    {% if climate_data.energy_consumption %}
+                        {% set energy = climate_data.energy_consumption %}
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card p-4">
+                                    <h5 class="highlight-north mb-3">北方能耗结构</h5>
+                                    <div class="comparison-row">
+                                        <span>取暖能耗（年）</span>
+                                        <span class="highlight-north">{{ energy.annual_comparison.north_total_heating_energy }} kWh</span>
+                                    </div>
+                                    <div class="comparison-row">
+                                        <span>制冷能耗（年）</span>
+                                        <span class="highlight-north">{{ energy.annual_comparison.north_total_cooling_energy }} kWh</span>
+                                    </div>
+                                    <div class="comparison-row">
+                                        <span>年总能耗</span>
+                                        <span class="highlight-north fw-bold">
+                                            {{ energy.annual_comparison.north_total_heating_energy + energy.annual_comparison.north_total_cooling_energy }} kWh
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-4">
+                                    <h5 class="highlight-south mb-3">南方能耗结构</h5>
+                                    <div class="comparison-row">
+                                        <span>取暖能耗（年）</span>
+                                        <span class="highlight-south">{{ energy.annual_comparison.south_total_heating_energy }} kWh</span>
+                                    </div>
+                                    <div class="comparison-row">
+                                        <span>制冷能耗（年）</span>
+                                        <span class="highlight-south">{{ energy.annual_comparison.south_total_cooling_energy }} kWh</span>
+                                    </div>
+                                    <div class="comparison-row">
+                                        <span>年总能耗</span>
+                                        <span class="highlight-south fw-bold">
+                                            {{ energy.annual_comparison.south_total_heating_energy + energy.annual_comparison.south_total_cooling_energy }} kWh
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if energy.annual_comparison.key_findings %}
+                            <div class="insight-box mt-4">
+                                <h5>能耗洞察</h5>
+                                <ul class="mb-0 mt-2">
+                                    {% for finding in energy.annual_comparison.key_findings %}
+                                        <li>{{ finding }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="transport" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">气候对出行方式的影响</h3>
+                    
+                    {% if climate_data.transportation_climate_impact %}
+                        {% set transport = climate_data.transportation_climate_impact %}
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h5 class="mb-3">通勤模式对比</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>出行方式</th>
+                                                <th>北方占比</th>
+                                                <th>南方占比</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>公共交通</td>
+                                                <td><span class="highlight-north">{{ (transport.commute_patterns.north.public_transport_ratio * 100)|round(1) }}%</span></td>
+                                                <td><span class="highlight-south">{{ (transport.commute_patterns.south.public_transport_ratio * 100)|round(1) }}%</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>网约车</td>
+                                                <td><span class="highlight-north">{{ (transport.commute_patterns.north.ride_sharing_ratio * 100)|round(1) }}%</span></td>
+                                                <td><span class="highlight-south">{{ (transport.commute_patterns.south.ride_sharing_ratio * 100)|round(1) }}%</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>共享单车</td>
+                                                <td><span class="highlight-north">{{ (transport.commute_patterns.north.bike_sharing_ratio * 100)|round(1) }}%</span></td>
+                                                <td><span class="highlight-south">{{ (transport.commute_patterns.south.bike_sharing_ratio * 100)|round(1) }}%</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if transport.seasonal_variation %}
+                            <div class="insight-box mt-4">
+                                <h5>季节性变化影响</h5>
+                                <ul class="mb-0 mt-2">
+                                    <li>北方冬季网约车使用量增加 <span class="highlight-north">{{ (transport.seasonal_variation.north_winter_ride_sharing_increase * 100)|round(1) }}%</span></li>
+                                    <li>南方夏季公共交通使用率下降 <span class="highlight-south">{{ (transport.seasonal_variation.south_summer_public_transport_decrease * 100)|round(1) }}%</span></li>
+                                    {% for finding in transport.seasonal_variation.key_findings %}
+                                        <li>{{ finding }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

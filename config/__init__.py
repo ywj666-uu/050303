@@ -1,0 +1,35 @@
+from config.settings import (
+    BASE_DIR,
+    DATA_DIR,
+    RESULTS_DIR,
+    STATIC_DIR,
+    TEMPLATES_DIR,
+    PROVINCES_SOUTH,
+    PROVINCES_NORTH,
+    CITIES_SOUTH,
+    CITIES_NORTH,
+    FOOD_CATEGORIES,
+    CLIMATE_DATA,
+    HEADERS,
+    VISUALIZATION_CONFIG,
+    MAP_CENTER,
+    MAP_ZOOM
+)
+
+__all__ = [
+    'BASE_DIR',
+    'DATA_DIR',
+    'RESULTS_DIR',
+    'STATIC_DIR',
+    'TEMPLATES_DIR',
+    'PROVINCES_SOUTH',
+    'PROVINCES_NORTH',
+    'CITIES_SOUTH',
+    'CITIES_NORTH',
+    'FOOD_CATEGORIES',
+    'CLIMATE_DATA',
+    'HEADERS',
+    'VISUALIZATION_CONFIG',
+    'MAP_CENTER',
+    'MAP_ZOOM'
+]
