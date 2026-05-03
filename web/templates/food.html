@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}饮食文化 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-cup-hot me-3" style="color: var(--primary-south);"></i>
+            饮食文化差异分析
+        </h1>
+        <p class="lead text-muted">
+            从甜咸之争到口味偏好，深入解析南北方饮食文化的差异与演变
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="foodTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="sweet-salty-tab" data-bs-toggle="tab" data-bs-target="#sweet-salty" type="button">
+                    甜咸之争
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="radar-tab" data-bs-toggle="tab" data-bs-target="#radar" type="button">
+                    口味雷达图
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="delivery-tab" data-bs-toggle="tab" data-bs-target="#delivery" type="button">
+                    外卖模式
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="insights-tab" data-bs-toggle="tab" data-bs-target="#insights" type="button">
+                    深度洞察
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="foodTabsContent">
+            <div class="tab-pane fade show active" id="sweet-salty" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">甜咸偏好地域分布热力图</h3>
+                    <p class="text-muted mb-3">
+                        地图显示了全国主要城市的甜咸偏好分布。颜色越偏向<span class="highlight-south">橙色</span>表示该地区更偏好甜食，
+                        越偏向<span class="highlight-north">蓝色</span>表示更偏好咸食。
+                    </p>
+                    
+                    <div class="visualization-container">
+                        {% if viz_paths.heatmap %}
+                            <iframe src="{{ viz_paths.heatmap }}" class="heatmap-iframe"></iframe>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <div class="loading-spinner mx-auto mb-3"></div>
+                                <p class="text-muted">热力图正在生成中...</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if food_data.sweet_salty_preferences %}
+                        {% set regional = food_data.sweet_salty_preferences.regional_summary %}
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card p-3" style="background: rgba(78, 121, 167, 0.1); border-color: var(--primary-north);">
+                                    <h5 class="highlight-north mb-3">北方饮食特征</h5>
+                                    <div class="mb-2">
+                                        <span class="text-muted">甜食偏好：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (regional.north.sweet_ratio_avg * 100)|round(1) }}%">
+                                                {{ (regional.north.sweet_ratio_avg * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <span class="text-muted">咸食偏好：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-north" style="width: {{ (regional.north.salty_ratio_avg * 100)|round(1) }}%">
+                                                {{ (regional.north.salty_ratio_avg * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <strong>代表性食物：</strong>
+                                        {% for food in regional.north.top_foods %}
+                                            <span class="badge me-1" style="background: var(--primary-north);">{{ food }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3" style="background: rgba(242, 142, 44, 0.1); border-color: var(--primary-south);">
+                                    <h5 class="highlight-south mb-3">南方饮食特征</h5>
+                                    <div class="mb-2">
+                                        <span class="text-muted">甜食偏好：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (regional.south.sweet_ratio_avg * 100)|round(1) }}%">
+                                                {{ (regional.south.sweet_ratio_avg * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <span class="text-muted">咸食偏好：</span>
+                                        <div class="progress mt-1">
+                                            <div class="progress-bar progress-bar-south" style="width: {{ (regional.south.salty_ratio_avg * 100)|round(1) }}%">
+                                                {{ (regional.south.salty_ratio_avg * 100)|round(1) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <strong>代表性食物：</strong>
+                                        {% for food in regional.south.top_foods %}
+                                            <span class="badge me-1" style="background: var(--primary-south);">{{ food }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="radar" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">南北方饮食偏好雷达图</h3>
+                    <p class="text-muted mb-3">
+                        从六个维度综合对比南北方的饮食偏好，直观展示饮食文化的整体差异
+                    </p>
+                    
+                    <div class="visualization-container text-center">
+                        {% if viz_paths.food_radar %}
+                            <iframe src="{{ viz_paths.food_radar }}" style="width: 100%; height: 600px; border: none;"></iframe>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <div class="loading-spinner mx-auto mb-3"></div>
+                                <p class="text-muted">雷达图正在生成中...</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="insight-box">
+                                <h6>甜食偏好</h6>
+                                <p class="mb-0">南方显著高于北方，体现了南方饮食的甜美特色</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="insight-box">
+                                <h6>咸食偏好</h6>
+                                <p class="mb-0">北方略高于南方，面食和酱菜是北方特色</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="insight-box">
+                                <h6>清淡偏好</h6>
+                                <p class="mb-0">南方明显更高，体现了粤菜等菜系的养生理念</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="delivery" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">外卖消费模式对比</h3>
+                    
+                    {% if food_data.food_delivery_patterns %}
+                        {% set delivery = food_data.food_delivery_patterns.regional_comparison %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="highlight-south mb-3">南方外卖时段分布</h5>
+                                <div class="mb-3">
+                                    <span class="text-muted">午餐：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-south" style="width: {{ (delivery.south.lunch_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.south.lunch_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">晚餐：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-south" style="width: {{ (delivery.south.dinner_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.south.dinner_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">夜宵：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-south" style="width: {{ (delivery.south.night_snack_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.south.night_snack_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">下午茶：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-south" style="width: {{ (delivery.south.afternoon_tea_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.south.afternoon_tea_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h5 class="highlight-north mb-3">北方外卖时段分布</h5>
+                                <div class="mb-3">
+                                    <span class="text-muted">午餐：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-north" style="width: {{ (delivery.north.lunch_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.north.lunch_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">晚餐：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-north" style="width: {{ (delivery.north.dinner_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.north.dinner_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">夜宵：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-north" style="width: {{ (delivery.north.night_snack_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.north.night_snack_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <span class="text-muted">下午茶：</span>
+                                    <div class="progress mt-1">
+                                        <div class="progress-bar progress-bar-north" style="width: {{ (delivery.north.afternoon_tea_ratio * 100)|round(1) }}%">
+                                            {{ (delivery.north.afternoon_tea_ratio * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="highlight-south mb-2">南方热门菜品</h6>
+                                    {% for dish in delivery.south.popular_dishes %}
+                                        <span class="badge me-1 mb-1" style="background: var(--primary-south);">{{ dish }}</span>
+                                    {% endfor %}
+                                    <div class="mt-2 text-muted">
+                                        人均消费：<span class="highlight-south">¥{{ delivery.south.avg_price }}</span>/餐
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6 class="highlight-north mb-2">北方热门菜品</h6>
+                                    {% for dish in delivery.north.popular_dishes %}
+                                        <span class="badge me-1 mb-1" style="background: var(--primary-north);">{{ dish }}</span>
+                                    {% endfor %}
+                                    <div class="mt-2 text-muted">
+                                        人均消费：<span class="highlight-north">¥{{ delivery.north.avg_price }}</span>/餐
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="insights" role="tabpanel">
+                <div class="card p-4 mt-3">
+                    <h3 class="card-title mb-4">饮食文化深度洞察</h3>
+                    
+                    <div class="insight-box">
+                        <h5><i class="bi bi-egg-fried me-2"></i>粽子：甜咸之争的核心战场</h5>
+                        <p class="mb-2">
+                            粽子的甜咸之争是南北方饮食差异最具代表性的话题。北方粽子以甜口为主，
+                            常见的有蜜枣粽、豆沙粽；而南方粽子则咸甜兼备，其中肉粽、蛋黄粽等咸粽更为流行。
+                        </p>
+                        <p class="text-muted mb-0">
+                            这种差异反映了南北方饮食文化的根本差异：北方饮食受游牧文化影响，
+                            主食与副食区分明显；南方饮食则更加精致，注重口味的层次感。
+                        </p>
+                    </div>
+                    
+                    <div class="insight-box mt-4">
+                        <h5><i class="bi bi-cup-straw me-2"></i>豆花：南北口味的缩影</h5>
+                        <p class="mb-2">
+                            豆花（豆腐脑）的甜咸之争同样激烈。北方人习惯吃咸豆花，
+                            搭配卤汁、香菜、辣椒油等调料；南方人则偏爱甜豆花，
+                            加入红糖、白糖或姜汁等甜味调料。
+                        </p>
+                        <p class="text-muted mb-0">
+                            这种差异背后是气候和物产的影响：南方气候炎热，甜食更受欢迎；
+                            北方冬季寒冷，咸味食物更能提供能量。
+                        </p>
+                    </div>
+                    
+                    <div class="insight-box mt-4">
+                        <h5><i class="bi bi-clock-history me-2"></i>饮食习惯的历史演变</h5>
+                        <p class="mb-2">
+                            南北方饮食文化的差异并非一成不变。随着人口流动和文化交流，
+                            饮食习惯也在逐渐融合。例如，川菜的辣味在南方和北方都越来越受欢迎；
+                            粤菜的精致做法也在北方城市逐渐流行。
+                        </p>
+                        <p class="text-muted mb-0">
+                            然而，一些根深蒂固的饮食习惯仍然保持着鲜明的地域特色，
+                            如南方的早茶文化、北方的饺子文化等，这些是地域文化认同的重要组成部分。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}关于 - 南北差异可视化分析系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h1 class="display-5 fw-bold">
+            <i class="bi bi-info-circle me-3" style="color: var(--neutral);"></i>
+            关于系统
+        </h1>
+        <p class="lead text-muted">
+            了解南北差异可视化分析系统的设计理念与技术架构
+        </p>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-8 mx-auto">
+        <div class="card p-5">
+            <h3 class="card-title mb-4">系统简介</h3>
+            <p class="mb-4">
+                "南北差异可视化分析系统"是一个创新性的数据分析平台，致力于通过量化分析和生动的可视化方式，
+                揭示中国南方与北方之间在饮食文化、消费习惯、气候适应和语言文化等多个维度的差异。
+            </p>
+            <p>
+                本系统利用模拟数据（模拟社交媒体、电商平台、生活服务等数据源），
+                从多个维度深入分析南北方差异，让抽象的地域文化差异变得直观、有趣且富有洞察力。
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <h3 class="mb-4 text-center">系统架构</h3>
+        
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card p-4 h-100">
+                    <div class="text-center mb-3">
+                        <i class="bi bi-database fs-1" style="color: var(--primary-south);"></i>
+                    </div>
+                    <h5 class="card-title text-center mb-3">数据爬取层</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-south);"></i>
+                            社交媒体数据模拟
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-south);"></i>
+                            电商平台数据模拟
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-south);"></i>
+                            生活服务数据模拟
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-south);"></i>
+                            数据标准化与存储
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card p-4 h-100">
+                    <div class="text-center mb-3">
+                        <i class="bi bi-bar-chart-line fs-1" style="color: var(--primary-north);"></i>
+                    </div>
+                    <h5 class="card-title text-center mb-3">数据分析层</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-north);"></i>
+                            饮食文化分析
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-north);"></i>
+                            消费习惯分析
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-north);"></i>
+                            气候适应分析
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--primary-north);"></i>
+                            语言文化分析
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card p-4 h-100">
+                    <div class="text-center mb-3">
+                        <i class="bi bi-graph-up fs-1" style="color: var(--neutral);"></i>
+                    </div>
+                    <h5 class="card-title text-center mb-3">可视化展示层</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--neutral);"></i>
+                            交互式热力图
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--neutral);"></i>
+                            动态图表展示
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--neutral);"></i>
+                            雷达图对比
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill me-2" style="color: var(--neutral);"></i>
+                            Web界面交互
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <h3 class="mb-4 text-center">分析维度</h3>
+        
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card p-4">
+                    <h5 class="card-title">
+                        <i class="bi bi-cup-hot me-2" style="color: var(--primary-south);"></i>
+                        饮食文化维度
+                    </h5>
+                    <p class="text-muted mb-3">
+                        从"甜咸之争"到口味偏好，深入解析南北方饮食文化的差异与演变。
+                    </p>
+                    <div class="insight-box">
+                        <ul class="mb-0">
+                            <li>甜咸偏好热力图</li>
+                            <li>口味雷达对比图</li>
+                            <li>外卖消费模式分析</li>
+                            <li>地域特色美食分布</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card p-4">
+                    <h5 class="card-title">
+                        <i class="bi bi-thermometer-half me-2" style="color: var(--primary-north);"></i>
+                        气候适应维度
+                    </h5>
+                    <p class="text-muted mb-3">
+                        从取暖方式到能耗对比，揭示南北方气候适应策略的显著差异。
+                    </p>
+                    <div class="insight-box">
+                        <ul class="mb-0">
+                            <li>取暖方式对比分析</li>
+                            <li>制冷模式差异研究</li>
+                            <li>年能耗对比可视化</li>
+                            <li>气候对出行的影响</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card p-4">
+                    <h5 class="card-title">
+                        <i class="bi bi-cart4 me-2" style="color: var(--neutral);"></i>
+                        消费习惯维度
+                    </h5>
+                    <p class="text-muted mb-3">
+                        基于电商和外卖数据，分析南北方消费行为的差异与趋势。
+                    </p>
+                    <div class="insight-box">
+                        <ul class="mb-0">
+                            <li>网购比例与客单价</li>
+                            <li>食品消费偏好对比</li>
+                            <li>服装消费季节趋势</li>
+                            <li>支付习惯差异分析</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card p-4">
+                    <h5 class="card-title">
+                        <i class="bi bi-translate me-2" style="color: var(--primary-south);"></i>
+                        语言文化维度
+                    </h5>
+                    <p class="text-muted mb-3">
+                        从方言差异到节日习俗，探索南北方文化的独特魅力。
+                    </p>
+                    <div class="insight-box">
+                        <ul class="mb-0">
+                            <li>方言多样性指数</li>
+                            <li>节日习俗对比</li>
+                            <li>日常作息时间差异</li>
+                            <li>社交习惯分析</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-8 mx-auto">
+        <div class="card p-5">
+            <h3 class="card-title mb-4">技术栈</h3>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-muted mb-2">后端技术</h6>
+                    <span class="badge me-1 mb-1" style="background: #3776ab;">Python</span>
+                    <span class="badge me-1 mb-1" style="background: #000;">Flask</span>
+                    <span class="badge me-1 mb-1" style="background: #150458;">Pandas</span>
+                    <span class="badge me-1 mb-1" style="background: #4caf50;">NumPy</span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-muted mb-2">可视化技术</h6>
+                    <span class="badge me-1 mb-1" style="background: #11557c;">Matplotlib</span>
+                    <span class="badge me-1 mb-1" style="background: #36a2eb;">Plotly</span>
+                    <span class="badge me-1 mb-1" style="background: #77bfa3;">Seaborn</span>
+                    <span class="badge me-1 mb-1" style="background: #ff7700;">Folium</span>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-muted mb-2">前端技术</h6>
+                    <span class="badge me-1 mb-1" style="background: #563d7c;">Bootstrap 5</span>
+                    <span class="badge me-1 mb-1" style="background: #f7df1e;">JavaScript</span>
+                    <span class="badge me-1 mb-1" style="background: #ff6384;">Chart.js</span>
+                    <span class="badge me-1 mb-1" style="background: #7952b3;">Jinja2</span>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-muted mb-2">数据处理</h6>
+                    <span class="badge me-1 mb-1" style="background: #3498db;">JSON</span>
+                    <span class="badge me-1 mb-1" style="background: #e34c26;">Requests</span>
+                    <span class="badge me-1 mb-1" style="background: #3776ab;">jieba</span>
+                    <span class="badge me-1 mb-1" style="background: #4285f4;">Scikit-learn</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card p-5 text-center" style="background: linear-gradient(135deg, rgba(78, 121, 167, 0.2), rgba(242, 142, 44, 0.2));">
+            <h3 class="card-title mb-3">开始探索</h3>
+            <p class="text-muted mb-4">
+                现在就开始探索南北方差异的有趣世界！
+                <br>点击导航栏中的各个维度，发现更多精彩内容。
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('food_page') }}" class="btn" style="background: var(--primary-south); color: white;">
+                    <i class="bi bi-cup-hot me-2"></i>饮食文化
+                </a>
+                <a href="{{ url_for('climate_page') }}" class="btn" style="background: var(--primary-north); color: white;">
+                    <i class="bi bi-thermometer-half me-2"></i>气候适应
+                </a>
+                <a href="{{ url_for('culture_page') }}" class="btn" style="background: var(--neutral); color: white;">
+                    <i class="bi bi-translate me-2"></i>语言文化
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
