@@ -1,50 +1,27 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Tuple, Optional, Any, Union
 from enum import Enum
+import math
+from datetime import datetime, date
 import logging
 from pathlib import Path
 import json
-from datetime import datetime, timedelta
-from abc import ABC, abstractmethod
 
-from twin.geo_fence import GeoLocation, RegionType, ClimateZone
+from twin.geo_fence import GeoLocation, RegionType, ClimateZone, GeoFenceEngine
 from twin.fusion_profile import FusionProfile, UserPreferences
+from twin.environment_model import (
+    ClimateEnvironment, ClimateEnvironmentFactory,
+    ComfortIndexEngine, DiscomfortIndex, ComfortLevel,
+    Season
+)
+from twin.dynamic_energy import (
+    DynamicEnergyProfileFactory, DynamicEnergyCalculator,
+    DynamicEnergyModel,
+    EnergyUsageProfile, HeatingType, CoolingType
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-
-class HeatingType(Enum):
-    CENTRAL_HEATING = "central_heating"
-    AIR_CONDITIONER = "air_conditioner"
-    ELECTRIC_HEATER = "electric_heater"
-    GAS_HEATER = "gas_heater"
-    UNDERFLOOR_HEATING = "underfloor_heating"
-
-
-class CoolingType(Enum):
-    AIR_CONDITIONER = "air_conditioner"
-    FAN = "fan"
-    EVAPORATIVE_COOLER = "evaporative_cooler"
-
-
-@dataclass
-class EnergyUsageProfile:
-    heating_days_per_year: int
-    heating_hours_per_day: float
-    heating_power_kw: float
-    
-    cooling_days_per_year: int
-    cooling_hours_per_day: float
-    cooling_power_kw: float
-    
-    electricity_price_per_kwh: float = 0.6
-    gas_price_per_cubic_meter: float = 2.5
-    
-    heating_type: HeatingType = HeatingType.AIR_CONDITIONER
-    cooling_type: CoolingType = CoolingType.AIR_CONDITIONER
-    
-    efficiency_factor: float = 1.0
 
 
 @dataclass
@@ -59,6 +36,37 @@ class FoodRecommendation:
 
 
 @dataclass
+class ComfortCurveData:
+    comfort_index: float
+    discomfort_score: float
+    comfort_level: ComfortLevel
+    
+    temp_penalty: float
+    humidity_penalty: float
+    wind_penalty: float
+    sunshine_penalty: float
+    temp_variation_penalty: float
+    
+    primary_discomfort: str
+    adaptation_tips: List[str] = field(default_factory=list)
+
+
+@dataclass
+class TransitionPainIndex:
+    overall_pain_score: float
+    
+    temp_change_pain: float
+    humidity_change_pain: float
+    climate_shift_pain: float
+    discomfort_score_diff: float
+    
+    pain_level: str
+    estimated_adaptation_days: int
+    key_challenges: List[str] = field(default_factory=list)
+    adaptation_strategies: List[str] = field(default_factory=list)
+
+
+@dataclass
 class VirtualLifeScenario:
     scenario_id: str
     scenario_type: str
@@ -68,6 +76,14 @@ class VirtualLifeScenario:
     source_location: GeoLocation
     target_location: GeoLocation
     
+    source_environment: ClimateEnvironment
+    target_environment: ClimateEnvironment
+    
+    source_comfort: ComfortCurveData
+    target_comfort: ComfortCurveData
+    
+    transition_pain: TransitionPainIndex
+    
     energy_impact: Dict[str, Any] = field(default_factory=dict)
     food_recommendations: List[FoodRecommendation] = field(default_factory=list)
     lifestyle_adaptations: List[Dict[str, Any]] = field(default_factory=list)
@@ -75,209 +91,150 @@ class VirtualLifeScenario:
     
     estimated_adaptation_days: int = 30
     difficulty_level: int = 3
+    
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "scenario_id": self.scenario_id,
+            "scenario_type": self.scenario_type,
+            "title": self.title,
+            "description": self.description,
+            "source_location": self.source_location.to_dict(),
+            "target_location": self.target_location.to_dict(),
+            "source_environment": self.source_environment.to_dict(),
+            "target_environment": self.target_environment.to_dict(),
+            "source_comfort": {
+                "comfort_index": round(self.source_comfort.comfort_index, 3),
+                "discomfort_score": round(self.source_comfort.discomfort_score, 3),
+                "comfort_level": self.source_comfort.comfort_level.value,
+                "penalties": {
+                    "temperature": round(self.source_comfort.temp_penalty, 3),
+                    "humidity": round(self.source_comfort.humidity_penalty, 3),
+                    "wind": round(self.source_comfort.wind_penalty, 3),
+                    "sunshine": round(self.source_comfort.sunshine_penalty, 3),
+                    "temp_variation": round(self.source_comfort.temp_variation_penalty, 3)
+                },
+                "primary_discomfort": self.source_comfort.primary_discomfort,
+                "adaptation_tips": self.source_comfort.adaptation_tips
+            },
+            "target_comfort": {
+                "comfort_index": round(self.target_comfort.comfort_index, 3),
+                "discomfort_score": round(self.target_comfort.discomfort_score, 3),
+                "comfort_level": self.target_comfort.comfort_level.value,
+                "penalties": {
+                    "temperature": round(self.target_comfort.temp_penalty, 3),
+                    "humidity": round(self.target_comfort.humidity_penalty, 3),
+                    "wind": round(self.target_comfort.wind_penalty, 3),
+                    "sunshine": round(self.target_comfort.sunshine_penalty, 3),
+                    "temp_variation": round(self.target_comfort.temp_variation_penalty, 3)
+                },
+                "primary_discomfort": self.target_comfort.primary_discomfort,
+                "adaptation_tips": self.target_comfort.adaptation_tips
+            },
+            "transition_pain": {
+                "overall_pain_score": round(self.transition_pain.overall_pain_score, 3),
+                "temp_change_pain": round(self.transition_pain.temp_change_pain, 3),
+                "humidity_change_pain": round(self.transition_pain.humidity_change_pain, 3),
+                "climate_shift_pain": round(self.transition_pain.climate_shift_pain, 3),
+                "discomfort_score_diff": round(self.transition_pain.discomfort_score_diff, 3),
+                "pain_level": self.transition_pain.pain_level,
+                "key_challenges": self.transition_pain.key_challenges,
+                "adaptation_strategies": self.transition_pain.adaptation_strategies
+            },
+            "energy_impact": self.energy_impact,
+            "food_recommendations": [
+                {
+                    "dish_name": rec.dish_name,
+                    "category": rec.category,
+                    "adaptability_score": rec.adaptability_score,
+                    "reason": rec.reason,
+                    "ingredients": rec.ingredients,
+                    "difficulty_level": rec.difficulty_level
+                }
+                for rec in self.food_recommendations
+            ],
+            "lifestyle_adaptations": self.lifestyle_adaptations,
+            "cultural_tips": self.cultural_tips,
+            "estimated_adaptation_days": self.estimated_adaptation_days,
+            "difficulty_level": self.difficulty_level
+        }
 
 
 class RegionalEnergyBaseline:
-    NORTH_BASELINE = EnergyUsageProfile(
-        heating_days_per_year=120,
-        heating_hours_per_day=16.0,
-        heating_power_kw=2.5,
-        cooling_days_per_year=60,
-        cooling_hours_per_day=8.0,
-        cooling_power_kw=1.5,
-        heating_type=HeatingType.CENTRAL_HEATING,
-        cooling_type=CoolingType.AIR_CONDITIONER,
-        efficiency_factor=0.85
-    )
-    
-    SOUTH_BASELINE = EnergyUsageProfile(
-        heating_days_per_year=30,
-        heating_hours_per_day=4.0,
-        heating_power_kw=1.5,
-        cooling_days_per_year=150,
-        cooling_hours_per_day=12.0,
-        cooling_power_kw=2.0,
-        heating_type=HeatingType.AIR_CONDITIONER,
-        cooling_type=CoolingType.AIR_CONDITIONER,
-        efficiency_factor=0.90
-    )
-    
     @classmethod
     def get_baseline(cls, region_type: RegionType) -> EnergyUsageProfile:
         if region_type == RegionType.NORTH:
-            return cls.NORTH_BASELINE
+            return cls._create_fallback_north_profile()
         elif region_type == RegionType.SOUTH:
-            return cls.SOUTH_BASELINE
+            return cls._create_fallback_south_profile()
         else:
-            return EnergyUsageProfile(
-                heating_days_per_year=75,
-                heating_hours_per_day=10.0,
-                heating_power_kw=2.0,
-                cooling_days_per_year=100,
-                cooling_hours_per_day=10.0,
-                cooling_power_kw=1.75,
-                heating_type=HeatingType.AIR_CONDITIONER,
-                cooling_type=CoolingType.AIR_CONDITIONER
-            )
+            return cls._create_fallback_border_profile()
+    
+    @classmethod
+    def _create_fallback_north_profile(cls) -> EnergyUsageProfile:
+        return EnergyUsageProfile(
+            heating_days_per_year=120,
+            heating_hours_per_day=16.0,
+            heating_power_kw=2.5,
+            cooling_days_per_year=60,
+            cooling_hours_per_day=8.0,
+            cooling_power_kw=1.5,
+            heating_type=HeatingType.CENTRAL_HEATING,
+            cooling_type=CoolingType.AIR_CONDITIONER,
+            efficiency_factor=0.85
+        )
+    
+    @classmethod
+    def _create_fallback_south_profile(cls) -> EnergyUsageProfile:
+        return EnergyUsageProfile(
+            heating_days_per_year=30,
+            heating_hours_per_day=4.0,
+            heating_power_kw=1.5,
+            cooling_days_per_year=150,
+            cooling_hours_per_day=12.0,
+            cooling_power_kw=2.0,
+            heating_type=HeatingType.AIR_CONDITIONER,
+            cooling_type=CoolingType.AIR_CONDITIONER,
+            efficiency_factor=0.90
+        )
+    
+    @classmethod
+    def _create_fallback_border_profile(cls) -> EnergyUsageProfile:
+        return EnergyUsageProfile(
+            heating_days_per_year=75,
+            heating_hours_per_day=10.0,
+            heating_power_kw=2.0,
+            cooling_days_per_year=100,
+            cooling_hours_per_day=10.0,
+            cooling_power_kw=1.75,
+            heating_type=HeatingType.AIR_CONDITIONER,
+            cooling_type=CoolingType.AIR_CONDITIONER,
+            efficiency_factor=0.88
+        )
 
 
 class EnergyCalculator:
-    CENTRAL_HEATING_COST_PER_SQUARE_METER = 25.0
-    AVG_APARTMENT_SIZE = 80
-    
     @classmethod
     def calculate_heating_cost(cls, profile: EnergyUsageProfile, is_central_heating: bool = False) -> Dict[str, float]:
-        if is_central_heating:
-            return {
-                "annual_cost": cls.CENTRAL_HEATING_COST_PER_SQUARE_METER * cls.AVG_APARTMENT_SIZE,
-                "monthly_avg": (cls.CENTRAL_HEATING_COST_PER_SQUARE_METER * cls.AVG_APARTMENT_SIZE) / 4,
-                "per_day": 0,
-                "cost_type": "central_heating"
-            }
-        
-        heating_kwh = (
-            profile.heating_days_per_year *
-            profile.heating_hours_per_day *
-            profile.heating_power_kw /
-            profile.efficiency_factor
-        )
-        
-        annual_cost = heating_kwh * profile.electricity_price_per_kwh
-        
-        return {
-            "annual_cost": round(annual_cost, 2),
-            "monthly_avg": round(annual_cost / 12, 2),
-            "per_day": round(annual_cost / 365, 2),
-            "heating_kwh_total": round(heating_kwh, 2),
-            "cost_type": "electric"
-        }
+        return DynamicEnergyCalculator.calculate_heating_cost(profile, is_central_heating)
     
     @classmethod
     def calculate_cooling_cost(cls, profile: EnergyUsageProfile) -> Dict[str, float]:
-        cooling_kwh = (
-            profile.cooling_days_per_year *
-            profile.cooling_hours_per_day *
-            profile.cooling_power_kw /
-            profile.efficiency_factor
-        )
-        
-        annual_cost = cooling_kwh * profile.electricity_price_per_kwh
-        
-        return {
-            "annual_cost": round(annual_cost, 2),
-            "monthly_avg": round(annual_cost / 12, 2),
-            "per_day": round(annual_cost / 365, 2),
-            "cooling_kwh_total": round(cooling_kwh, 2)
-        }
+        return DynamicEnergyCalculator.calculate_cooling_cost(profile)
     
     @classmethod
     def calculate_total_energy_cost(cls, profile: EnergyUsageProfile, is_central_heating: bool = False) -> Dict[str, Any]:
-        heating = cls.calculate_heating_cost(profile, is_central_heating)
-        cooling = cls.calculate_cooling_cost(profile)
-        
-        return {
-            "heating": heating,
-            "cooling": cooling,
-            "total_annual": round(heating["annual_cost"] + cooling["annual_cost"], 2),
-            "total_monthly": round((heating["annual_cost"] + cooling["annual_cost"]) / 12, 2),
-            "profile_details": {
-                "heating_type": profile.heating_type.value,
-                "cooling_type": profile.cooling_type.value,
-                "heating_days": profile.heating_days_per_year,
-                "cooling_days": profile.cooling_days_per_year,
-                "electricity_price": profile.electricity_price_per_kwh
-            }
-        }
+        return DynamicEnergyCalculator.calculate_total_energy_cost(profile, is_central_heating)
     
     @classmethod
-    def compare_energy_costs(cls, 
+    def compare_energy_costs(cls,
                               source_profile: EnergyUsageProfile,
                               target_profile: EnergyUsageProfile,
                               source_is_central_heating: bool = False,
                               target_is_central_heating: bool = False) -> Dict[str, Any]:
-        source_cost = cls.calculate_total_energy_cost(source_profile, source_is_central_heating)
-        target_cost = cls.calculate_total_energy_cost(target_profile, target_is_central_heating)
-        
-        annual_diff = target_cost["total_annual"] - source_cost["total_annual"]
-        monthly_diff = target_cost["total_monthly"] - source_cost["total_monthly"]
-        
-        percentage_change = (annual_diff / source_cost["total_annual"]) * 100 if source_cost["total_annual"] > 0 else 0
-        
-        return {
-            "source": source_cost,
-            "target": target_cost,
-            "comparison": {
-                "annual_difference": round(annual_diff, 2),
-                "monthly_difference": round(monthly_diff, 2),
-                "percentage_change": round(percentage_change, 1),
-                "is_increase": annual_diff > 0,
-                "change_description": cls._generate_change_description(
-                    annual_diff, percentage_change, "energy"
-                )
-            },
-            "insights": cls._generate_energy_insights(
-                source_profile, target_profile, source_is_central_heating, target_is_central_heating
-            )
-        }
-    
-    @classmethod
-    def _generate_change_description(cls, 
-                                       absolute_diff: float, 
-                                       percentage_diff: float,
-                                       category: str) -> str:
-        if absolute_diff == 0:
-            return f"{category}费用基本不变"
-        
-        direction = "增加" if absolute_diff > 0 else "减少"
-        abs_amount = abs(absolute_diff)
-        abs_percent = abs(percentage_diff)
-        
-        return f"{category}费用{direction}约 ¥{abs_amount:,.0f}/年 ({abs_percent:.1f}%)"
-    
-    @classmethod
-    def _generate_energy_insights(cls,
-                                    source_profile: EnergyUsageProfile,
-                                    target_profile: EnergyUsageProfile,
-                                    source_central: bool,
-                                    target_central: bool) -> List[Dict[str, str]]:
-        insights = []
-        
-        if source_central and not target_central:
-            insights.append({
-                "type": "warning",
-                "title": "取暖方式变化",
-                "message": "从集中供暖转为空调/电暖器取暖，需注意电费支出增加"
-            })
-        elif not source_central and target_central:
-            insights.append({
-                "type": "info",
-                "title": "取暖方式优化",
-                "message": "转为集中供暖，取暖费用可能更加稳定且经济"
-            })
-        
-        heating_day_diff = target_profile.heating_days_per_year - source_profile.heating_days_per_year
-        if heating_day_diff > 30:
-            insights.append({
-                "type": "warning",
-                "title": "冬季更长",
-                "message": f"目标地区供暖天数比原居住地多 {heating_day_diff} 天，需准备更多保暖衣物"
-            })
-        elif heating_day_diff < -30:
-            insights.append({
-                "type": "info",
-                "title": "冬季更短",
-                "message": f"目标地区供暖天数比原居住地少 {abs(heating_day_diff)} 天，冬季更温暖"
-            })
-        
-        cooling_day_diff = target_profile.cooling_days_per_year - source_profile.cooling_days_per_year
-        if cooling_day_diff > 30:
-            insights.append({
-                "type": "warning",
-                "title": "夏季更长更热",
-                "message": f"目标地区制冷天数比原居住地多 {cooling_day_diff} 天，注意防暑降温"
-            })
-        
-        return insights
+        return DynamicEnergyCalculator.compare_energy_costs(
+            source_profile, target_profile,
+            source_is_central_heating, target_is_central_heating
+        )
 
 
 class FoodRecommender:
@@ -542,10 +499,194 @@ class FoodRecommender:
         return adaptable_recipes
 
 
+class ComfortCurveAnalyzer:
+    COMFORT_SCORE_WEIGHTS = {
+        "temperature": 0.35,
+        "humidity": 0.25,
+        "wind": 0.15,
+        "sunshine": 0.15,
+        "temp_variation": 0.10
+    }
+    
+    @classmethod
+    def analyze_comfort_curve(cls, env: ClimateEnvironment) -> ComfortCurveData:
+        discomfort_index = ComfortIndexEngine.calculate_discomfort_index(env)
+        
+        comfort_index = 1.0 - discomfort_index.overall_score
+        
+        return ComfortCurveData(
+            comfort_index=comfort_index,
+            discomfort_score=discomfort_index.overall_score,
+            comfort_level=discomfort_index.comfort_level,
+            temp_penalty=discomfort_index.temperature_penalty,
+            humidity_penalty=discomfort_index.humidity_penalty,
+            wind_penalty=discomfort_index.wind_penalty,
+            sunshine_penalty=discomfort_index.sunshine_penalty,
+            temp_variation_penalty=discomfort_index.temp_variation_penalty,
+            primary_discomfort=discomfort_index.primary_discomfort,
+            adaptation_tips=discomfort_index.adaptation_tips
+        )
+    
+    @classmethod
+    def calculate_transition_pain(cls,
+                                    source_env: ClimateEnvironment,
+                                    target_env: ClimateEnvironment,
+                                    source_comfort: ComfortCurveData,
+                                    target_comfort: ComfortCurveData) -> TransitionPainIndex:
+        temp_diff = abs(target_env.avg_temp - source_env.avg_temp)
+        humidity_diff = abs(target_env.relative_humidity - source_env.relative_humidity)
+        
+        temp_change_pain = min(1.0, temp_diff / 20)
+        humidity_change_pain = min(1.0, humidity_diff / 40)
+        
+        source_region = source_env.region_type
+        target_region = target_env.region_type
+        
+        if source_region != target_region:
+            if source_region == RegionType.SOUTH and target_region == RegionType.NORTH:
+                climate_shift_pain = 0.6
+            elif source_region == RegionType.NORTH and target_region == RegionType.SOUTH:
+                    climate_shift_pain = 0.5
+            else:
+                climate_shift_pain = 0.3
+        else:
+            climate_shift_pain = 0.1
+        
+        discomfort_score_diff = target_comfort.discomfort_score - source_comfort.discomfort_score
+        
+        overall_pain_score = (
+            temp_change_pain * 0.35 +
+            humidity_change_pain * 0.25 +
+            climate_shift_pain * 0.25 +
+            max(0, discomfort_score_diff) * 0.15
+        )
+        
+        overall_pain_score = min(1.0, overall_pain_score)
+        
+        if overall_pain_score <= 0.2:
+            pain_level = "极低"
+            estimated_days = 7
+        elif overall_pain_score <= 0.4:
+            pain_level = "低"
+            estimated_days = 15
+        elif overall_pain_score <= 0.6:
+            pain_level = "中等"
+            estimated_days = 30
+        elif overall_pain_score <= 0.8:
+            pain_level = "高"
+            estimated_days = 45
+        else:
+            pain_level = "极高"
+            estimated_days = 60
+        
+        key_challenges = cls._identify_key_challenges(
+            source_env, target_env, source_comfort, target_comfort
+        )
+        
+        adaptation_strategies = cls._generate_adaptation_strategies(
+            source_env, target_env, source_comfort, target_comfort
+        )
+        
+        return TransitionPainIndex(
+            overall_pain_score=overall_pain_score,
+            temp_change_pain=temp_change_pain,
+            humidity_change_pain=humidity_change_pain,
+            climate_shift_pain=climate_shift_pain,
+            discomfort_score_diff=discomfort_score_diff,
+            pain_level=pain_level,
+            estimated_adaptation_days=estimated_days,
+            key_challenges=key_challenges,
+            adaptation_strategies=adaptation_strategies
+        )
+    
+    @classmethod
+    def _identify_key_challenges(cls,
+                                 source_env: ClimateEnvironment,
+                                 target_env: ClimateEnvironment,
+                                 source_comfort: ComfortCurveData,
+                                 target_comfort: ComfortCurveData) -> List[str]:
+        challenges = []
+        
+        temp_diff = target_env.avg_temp - source_env.avg_temp
+        humidity_diff = target_env.relative_humidity - source_env.relative_humidity
+        
+        if abs(temp_diff) > 10:
+            if temp_diff > 0:
+                challenges.append(f"气温大幅上升 {temp_diff:+.0f}℃，需要适应更热的天气")
+            else:
+                challenges.append(f"气温大幅下降 {temp_diff:+.0f}℃，需要适应更冷的天气")
+        
+        if abs(humidity_diff) > 20:
+            if humidity_diff > 0:
+                challenges.append(f"湿度增加 {humidity_diff:+.0f}%，需要适应更潮湿的环境")
+            else:
+                challenges.append(f"湿度减少 {abs(humidity_diff):.0f}%，需要适应更干燥的环境")
+        
+        if target_comfort.temp_penalty > 0.5:
+            if target_env.avg_temp < 5:
+                challenges.append("目标地区冬季寒冷，保暖是主要挑战")
+            elif target_env.avg_temp > 30:
+                challenges.append("目标地区夏季炎热，防暑是主要挑战")
+        
+        if target_comfort.humidity_penalty > 0.4:
+            if target_env.relative_humidity > 70:
+                challenges.append("目标地区空气潮湿，需要注意防霉除湿")
+            elif target_env.relative_humidity < 35:
+                challenges.append("目标地区空气干燥，需要注意保湿补水")
+        
+        return challenges
+    
+    @classmethod
+    def _generate_adaptation_strategies(cls,
+                                         source_env: ClimateEnvironment,
+                                         target_env: ClimateEnvironment,
+                                         source_comfort: ComfortCurveData,
+                                         target_comfort: ComfortCurveData) -> List[str]:
+        strategies = []
+        
+        temp_diff = target_env.avg_temp - source_env.avg_temp
+        
+        if temp_diff < -5:
+            strategies.extend([
+                "逐步增加户外活动时间，让身体适应低温",
+                "准备多层次的保暖衣物：羽绒服、保暖内衣、围巾、手套",
+                "室内使用加湿器，预防皮肤干燥和呼吸道问题"
+            ])
+        elif temp_diff > 5:
+            strategies.extend([
+                "避免中午时段外出，选择清晨或傍晚活动",
+                "常备藿香正气水等防暑药品",
+                "多喝水，注意补充电解质"
+            ])
+        
+        humidity_diff = target_env.relative_humidity - source_env.relative_humidity
+        
+        if humidity_diff > 15:
+            strategies.extend([
+                "使用除湿机控制室内湿度",
+                "注意衣物防霉，晴天及时晾晒",
+                "饮食上多吃祛湿食物，如薏米、红豆"
+            ])
+        elif humidity_diff < -15:
+            strategies.extend([
+                "使用加湿器增加空气湿度",
+                "多喝水，使用保湿护肤品",
+                "室内摆放绿植，改善微气候"
+            ])
+        
+        strategies.extend([
+            "保持开放心态，文化差异是正常的，不必过于焦虑",
+            "主动沟通，有疑问主动询问，大多数人都很乐意解释",
+            "尝试新事物，美食、习俗、方言都是了解新文化的方式"
+        ])
+        
+        return strategies
+
+
 class VirtualLifeSimulator:
     def __init__(self, 
-                 geo_engine=None,
-                 fusion_engine=None):
+                 geo_engine: Optional[GeoFenceEngine] = None,
+                 fusion_engine = None):
         self.geo_engine = geo_engine
         self.fusion_engine = fusion_engine
     
@@ -553,7 +694,9 @@ class VirtualLifeSimulator:
                              user_id: str,
                              source_city: str,
                              target_city: str,
-                             preferences: Optional[UserPreferences] = None) -> VirtualLifeScenario:
+                             preferences: Optional[UserPreferences] = None,
+                             season: Optional[Season] = None,
+                             date_obj: Optional[date] = None) -> VirtualLifeScenario:
         logger.info(f"Simulating life transition: {source_city} -> {target_city}")
         
         preferences = preferences or UserPreferences()
@@ -562,7 +705,6 @@ class VirtualLifeSimulator:
             source_location = self.geo_engine.geocode(source_city)
             target_location = self.geo_engine.geocode(target_city)
         else:
-            from twin.geo_fence import GeoFenceEngine, GeoLocation, GeoCoordinate
             engine = GeoFenceEngine(use_geocoding=False)
             source_location = engine.geocode(source_city)
             target_location = engine.geocode(target_city)
@@ -572,7 +714,23 @@ class VirtualLifeSimulator:
         if not target_location:
             target_location = self._create_default_location(target_city, RegionType.SOUTH)
         
-        energy_impact = self._calculate_energy_impact(source_location, target_location)
+        source_env = ClimateEnvironmentFactory.create_from_location(
+            source_location, season, date_obj
+        )
+        target_env = ClimateEnvironmentFactory.create_from_location(
+            target_location, season, date_obj
+        )
+        
+        source_comfort = ComfortCurveAnalyzer.analyze_comfort_curve(source_env)
+        target_comfort = ComfortCurveAnalyzer.analyze_comfort_curve(target_env)
+        
+        transition_pain = ComfortCurveAnalyzer.calculate_transition_pain(
+            source_env, target_env, source_comfort, target_comfort
+        )
+        
+        energy_impact = self._calculate_energy_impact(
+            source_location, target_location, source_env, target_env
+        )
         
         food_recommendations = self._get_food_recommendations(
             source_location.region_type,
@@ -581,7 +739,7 @@ class VirtualLifeSimulator:
         )
         
         lifestyle_adaptations = self._generate_lifestyle_adaptations(
-            source_location, target_location
+            source_env, target_env, transition_pain
         )
         
         cultural_tips = self._generate_cultural_tips(
@@ -589,13 +747,7 @@ class VirtualLifeSimulator:
             target_location.region_type
         )
         
-        difficulty_level = self._estimate_difficulty(
-            source_location, target_location, energy_impact
-        )
-        
-        estimated_days = self._estimate_adaptation_days(
-            source_location, target_location, difficulty_level
-        )
+        difficulty_level = self._estimate_difficulty_from_pain(transition_pain)
         
         scenario_type = self._determine_scenario_type(
             source_location.region_type,
@@ -609,11 +761,16 @@ class VirtualLifeSimulator:
             description=self._generate_scenario_description(source_city, target_city, scenario_type),
             source_location=source_location,
             target_location=target_location,
+            source_environment=source_env,
+            target_environment=target_env,
+            source_comfort=source_comfort,
+            target_comfort=target_comfort,
+            transition_pain=transition_pain,
             energy_impact=energy_impact,
             food_recommendations=food_recommendations,
             lifestyle_adaptations=lifestyle_adaptations,
             cultural_tips=cultural_tips,
-            estimated_adaptation_days=estimated_days,
+            estimated_adaptation_days=transition_pain.estimated_adaptation_days,
             difficulty_level=difficulty_level
         )
         
@@ -621,30 +778,36 @@ class VirtualLifeSimulator:
     
     def _calculate_energy_impact(self,
                                    source: GeoLocation,
-                                   target: GeoLocation) -> Dict[str, Any]:
-        source_baseline = RegionalEnergyBaseline.get_baseline(source.region_type)
-        target_baseline = RegionalEnergyBaseline.get_baseline(target.region_type)
+                                   target: GeoLocation,
+                                   source_env: ClimateEnvironment,
+                                   target_env: ClimateEnvironment) -> Dict[str, Any]:
+        source_profile = DynamicEnergyProfileFactory.create_from_environment(source_env)
+        target_profile = DynamicEnergyProfileFactory.create_from_environment(target_env)
         
-        source_is_central = source.region_type == RegionType.NORTH
-        target_is_central = target.region_type == RegionType.NORTH
+        source_is_central = source_env.region_type == RegionType.NORTH
+        target_is_central = target_env.region_type == RegionType.NORTH
         
-        comparison = EnergyCalculator.compare_energy_costs(
-            source_baseline, target_baseline,
+        comparison = DynamicEnergyCalculator.compare_energy_costs(
+            source_profile, target_profile,
             source_is_central, target_is_central
         )
         
         return {
             "source_baseline": {
-                "region": source.region_type.value,
-                "heating_type": source_baseline.heating_type.value,
-                "heating_days": source_baseline.heating_days_per_year,
-                "cooling_days": source_baseline.cooling_days_per_year
+                "region": source_env.region_type.value,
+                "heating_type": source_profile.heating_type.value,
+                "heating_days": source_profile.heating_days_per_year,
+                "cooling_days": source_profile.cooling_days_per_year,
+                "avg_temp": source_env.avg_temp,
+                "relative_humidity": source_env.relative_humidity
             },
             "target_baseline": {
-                "region": target.region_type.value,
-                "heating_type": target_baseline.heating_type.value,
-                "heating_days": target_baseline.heating_days_per_year,
-                "cooling_days": target_baseline.cooling_days_per_year
+                "region": target_env.region_type.value,
+                "heating_type": target_profile.heating_type.value,
+                "heating_days": target_profile.heating_days_per_year,
+                "cooling_days": target_profile.cooling_days_per_year,
+                "avg_temp": target_env.avg_temp,
+                "relative_humidity": target_env.relative_humidity
             },
             "cost_comparison": comparison
         }
@@ -659,12 +822,48 @@ class VirtualLifeSimulator:
         return recommendations.get("must_try", []) + recommendations.get("bridge_foods", [])
     
     def _generate_lifestyle_adaptations(self,
-                                          source: GeoLocation,
-                                          target: GeoLocation) -> List[Dict[str, Any]]:
+                                          source_env: ClimateEnvironment,
+                                          target_env: ClimateEnvironment,
+                                          transition_pain: TransitionPainIndex) -> List[Dict[str, Any]]:
         adaptations = []
         
-        source_region = source.region_type
-        target_region = target.region_type
+        source_region = source_env.region_type
+        target_region = target_env.region_type
+        
+        temp_diff = target_env.avg_temp - source_env.avg_temp
+        humidity_diff = target_env.relative_humidity - source_env.relative_humidity
+        
+        if abs(temp_diff) > 5:
+            if temp_diff > 0:
+                adaptations.append({
+                    "category": "气候适应",
+                    "change": "气温上升",
+                    "description": f"目标地区气温比原居住地高 {temp_diff:.1f}℃",
+                    "impact": "high" if temp_diff > 10 else "medium"
+                })
+            else:
+                adaptations.append({
+                    "category": "气候适应",
+                    "change": "气温下降",
+                    "description": f"目标地区气温比原居住地低 {abs(temp_diff):.1f}℃",
+                    "impact": "high" if abs(temp_diff) > 10 else "medium"
+                })
+        
+        if abs(humidity_diff) > 10:
+            if humidity_diff > 0:
+                adaptations.append({
+                    "category": "湿度适应",
+                    "change": "湿度增加",
+                    "description": f"目标地区湿度比原居住地高 {humidity_diff:.0f}%",
+                    "impact": "medium"
+                })
+            else:
+                adaptations.append({
+                    "category": "湿度适应",
+                    "change": "湿度下降",
+                    "description": f"目标地区湿度比原居住地低 {abs(humidity_diff):.0f}%",
+                    "impact": "medium"
+                })
         
         if source_region == RegionType.SOUTH and target_region == RegionType.NORTH:
             adaptations.extend([
@@ -685,12 +884,6 @@ class VirtualLifeSimulator:
                     "change": "加强保湿",
                     "description": "北方冬季干燥，需要使用加湿器、保湿护肤品",
                     "impact": "medium"
-                },
-                {
-                    "category": "出行",
-                    "change": "冬季出行方式变化",
-                    "description": "冬季寒冷，网约车使用率增加，共享单车减少",
-                    "impact": "low"
                 }
             ])
         
@@ -750,43 +943,19 @@ class VirtualLifeSimulator:
         
         return tips
     
-    def _estimate_difficulty(self,
-                              source: GeoLocation,
-                              target: GeoLocation,
-                              energy_impact: Dict[str, Any]) -> int:
-        score = 0
+    def _estimate_difficulty_from_pain(self, transition_pain: TransitionPainIndex) -> int:
+        pain_score = transition_pain.overall_pain_score
         
-        if source.region_type != target.region_type:
-            score += 3
-        
-        lat_diff = abs(source.coordinate.lat - target.coordinate.lat)
-        if lat_diff > 10:
-            score += 2
-        elif lat_diff > 5:
-            score += 1
-        
-        cost_change = energy_impact.get("cost_comparison", {}).get("comparison", {})
-        percent_change = abs(cost_change.get("percentage_change", 0))
-        if percent_change > 50:
-            score += 2
-        elif percent_change > 20:
-            score += 1
-        
-        return max(1, min(5, score))
-    
-    def _estimate_adaptation_days(self,
-                                    source: GeoLocation,
-                                    target: GeoLocation,
-                                    difficulty_level: int) -> int:
-        base_days = {
-            1: 7,
-            2: 14,
-            3: 30,
-            4: 45,
-            5: 60
-        }
-        
-        return base_days.get(difficulty_level, 30)
+        if pain_score <= 0.2:
+            return 1
+        elif pain_score <= 0.4:
+            return 2
+        elif pain_score <= 0.6:
+            return 3
+        elif pain_score <= 0.8:
+            return 4
+        else:
+            return 5
     
     def _determine_scenario_type(self,
                                    source_region: RegionType,
@@ -819,10 +988,12 @@ class VirtualLifeSimulator:
         descriptions = {
             "southerner_in_north": 
                 f"模拟从南方城市 {source_city} 搬迁到北方城市 {target_city} 的生活场景。"
-                f"系统将计算电费变化、推荐适配的饮食清单，并提供文化适应建议。",
+                f"系统将基于动态气候模型计算电费变化，分析舒适度曲线与适应痛苦指数，"
+                f"并提供个性化的饮食推荐和文化适应建议。",
             "northerner_in_south":
                 f"模拟从北方城市 {source_city} 搬迁到南方城市 {target_city} 的生活场景。"
-                f"系统将计算电费变化、推荐适配的饮食清单，并提供文化适应建议。",
+                f"系统将基于动态气候模型计算电费变化，分析舒适度曲线与适应痛苦指数，"
+                f"并提供个性化的饮食推荐和文化适应建议。",
             "same_region":
                 f"模拟在同一文化区域内从 {source_city} 搬迁到 {target_city} 的生活场景。"
                 f"由于文化相似性，适应难度较低。",
